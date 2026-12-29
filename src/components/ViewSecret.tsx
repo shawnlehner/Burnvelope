@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { decrypt, getKeyFromHash, deriveOpenProof } from '../lib/crypto';
 
 interface ViewSecretProps {
@@ -15,6 +15,8 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
   const [error, setError] = useState('');
   const [countdown, setCountdown] = useState(REVEAL_DELAY / 1000);
   const [copied, setCopied] = useState(false);
+  const revealInFlightRef = useRef(false);
+  const revealedRef = useRef(false);
 
   useEffect(() => {
     // Validate key from URL hash
@@ -50,6 +52,10 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
   }, [state, countdown]);
 
   const handleReveal = async () => {
+    if (revealInFlightRef.current || revealedRef.current) {
+      return;
+    }
+
     const key = getKeyFromHash();
 
     if (!key) {
@@ -57,6 +63,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
       return;
     }
 
+    revealInFlightRef.current = true;
     setState('revealing');
 
     try {
@@ -66,8 +73,14 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
         headers: {
           'X-Burnvelope-Proof': openProof,
         },
+        cache: 'no-store',
       });
 
+      if (revealedRef.current) {
+        return;
+      }
+
+      // Used, expired, missing, and wrong-proof opens all share this 404.
       if (response.status === 404) {
         setState('not_found');
         return;
@@ -82,12 +95,21 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
 
       // Decrypt client-side
       const decrypted = await decrypt(data.encryptedData, key);
+      if (revealedRef.current) {
+        return;
+      }
+      revealedRef.current = true;
       setSecret(decrypted);
       setState('revealed');
     } catch (err) {
+      if (revealedRef.current) {
+        return;
+      }
       console.error('Error revealing secret:', err);
       setError(err instanceof Error ? err.message : 'Failed to decrypt secret');
       setState('error');
+    } finally {
+      revealInFlightRef.current = false;
     }
   };
 
@@ -104,7 +126,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
   // Loading state
   if (state === 'loading') {
     return (
-      <div className="view-secret view-secret--loading">
+      <div className="view-secret view-secret--loading" role="status" aria-live="polite">
         <div className="loading-spinner" />
         <p>Preparing secure viewer...</p>
       </div>
@@ -114,7 +136,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
   // Invalid key
   if (state === 'invalid_key') {
     return (
-      <div className="view-secret view-secret--error">
+      <div className="view-secret view-secret--error" role="alert">
         <div className="error-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="10" />
@@ -137,7 +159,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
   // Not found
   if (state === 'not_found') {
     return (
-      <div className="view-secret view-secret--not-found">
+      <div className="view-secret view-secret--not-found" role="alert">
         <div className="not-found-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -146,7 +168,10 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
           </svg>
         </div>
         <h2>Secret Not Found</h2>
-        <p>This secret has already been viewed or has expired.</p>
+        <p>
+          This secret can't be opened. It may have already been viewed or expired, or the link may be
+          incomplete or changed. Check it against the original link, or ask the sender for a new one.
+        </p>
         <p className="not-found-note">
           Remember, secrets can only be viewed once. If you need to share the information again,
           ask the sender to create a new link.
@@ -161,7 +186,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
   // Error state
   if (state === 'error') {
     return (
-      <div className="view-secret view-secret--error">
+      <div className="view-secret view-secret--error" role="alert">
         <div className="error-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="10" />
@@ -190,7 +215,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
             </svg>
           </div>
           <h2>Secret Revealed</h2>
-          <p className="revealed-warning">
+          <p className="revealed-warning" role="status">
             This secret has been permanently deleted from our servers.
           </p>
         </div>
@@ -240,7 +265,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
   const canReveal = countdown === 0;
 
   return (
-    <div className="view-secret view-secret--ready">
+    <div className="view-secret view-secret--ready" aria-busy={state === 'revealing'}>
       <div className="ready-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
@@ -271,7 +296,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
         {state === 'revealing' ? (
           <>
             <span className="spinner" />
-            Decrypting...
+            <span role="status" aria-live="polite">Decrypting...</span>
           </>
         ) : canReveal ? (
           <>
