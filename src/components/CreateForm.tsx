@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { generateKey, encrypt, createShareUrl, deriveOpenProof, hashOpenProof } from '../lib/crypto';
 
 interface ExpirationOption {
@@ -22,6 +22,25 @@ export default function CreateForm() {
   const [shareUrl, setShareUrl] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const secretRef = useRef<HTMLTextAreaElement>(null);
+  const expirationRef = useRef<HTMLSelectElement>(null);
+
+  // The server-rendered fields can be edited before this island hydrates.
+  // Read those DOM values once the component is ready so state matches the box.
+  useEffect(() => {
+    const textarea = secretRef.current;
+    if (textarea) {
+      setSecret(textarea.value);
+    }
+
+    const select = expirationRef.current;
+    if (select) {
+      const nextExpiresIn = Number(select.value);
+      if (EXPIRATION_OPTIONS.some((option) => option.value === nextExpiresIn)) {
+        setExpiresIn(nextExpiresIn);
+      }
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,6 +176,7 @@ export default function CreateForm() {
         </label>
         <textarea
           id="secret"
+          ref={secretRef}
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
           placeholder="Enter the password, API key, or sensitive text you want to share..."
@@ -173,6 +193,7 @@ export default function CreateForm() {
           </label>
           <select
             id="expiration"
+            ref={expirationRef}
             value={expiresIn}
             onChange={(e) => setExpiresIn(Number(e.target.value))}
             className="form-select"
