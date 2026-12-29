@@ -8,6 +8,7 @@ interface Props {
   description?: string;
   canonicalUrl?: string;
   ogImage?: string;
+  analytics?: boolean;
 }
 
 const {
@@ -15,6 +16,7 @@ const {
   description = 'Share sensitive information securely with end-to-end encryption. Your secrets are protected even from us. One view, then gone forever.',
   canonicalUrl = Astro.url.href,
   ogImage = '/og-image.png',
+  analytics = false,
 } = Astro.props;
 
 const siteName = 'Burnvelope';
@@ -69,14 +71,18 @@ const softwareAppSchema = {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
 
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-4CBGWLLJF2"></script>
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-4CBGWLLJF2');
-    </script>
+    {analytics && (
+      <>
+        <!-- Google Analytics -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-4CBGWLLJF2"></script>
+        <script is:inline>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-4CBGWLLJF2');
+        </script>
+      </>
+    )}
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
