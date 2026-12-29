@@ -113,12 +113,15 @@ export const prerender = true;
             <div class="step-content">
               <h3>Retrieval & Destruction</h3>
               <p>
-                When someone opens your link, they retrieve the double-encrypted data from our server.
-                At that moment, we immediately and permanently delete it—no backups, no logs.
+                When the recipient reveals the secret, the browser requests it from our server.
+                We load the stored record, immediately and permanently delete it—no backups, no logs—and
+                remove our server encryption layer. We then return the still client-encrypted data.
+                The server can read that ciphertext, but it cannot read the original secret or the
+                client key from the URL hash.
               </p>
               <p>
-                Their browser then decrypts the server layer (using data in the response) and
-                the client layer (using the key from the URL hash) to reveal the original secret.
+                Their browser then decrypts the client layer using the key from the URL hash to
+                reveal the original secret.
               </p>
             </div>
           </div>
@@ -246,7 +249,7 @@ export const prerender = true;
           <h4>What we don't store:</h4>
           <ul>
             <li>Your plaintext secrets (we never see them)</li>
-            <li>The encryption keys (they stay in the URL hash)</li>
+            <li>The client encryption keys (they stay in the URL hash)</li>
             <li>Access logs with IP addresses</li>
             <li>Backups of deleted secrets</li>
             <li>Any personally identifiable information</li>
