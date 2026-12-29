@@ -7,10 +7,11 @@
 export const OPEN_PROOF_HEADER = 'X-Burnvelope-Proof';
 export const OPEN_PROOF_BYTES = 32;
 export const OPEN_PROOF_HASH_BYTES = 32;
+export const OPEN_PROOF_ENCODED_LENGTH = 43;
 
 export function decodeBase64Url(value: string): Uint8Array | null {
   try {
-    if (!value || /[^A-Za-z0-9_-]/.test(value)) {
+    if (!value || value.length !== OPEN_PROOF_ENCODED_LENGTH || /[^A-Za-z0-9_-]/.test(value)) {
       return null;
     }
 
@@ -40,13 +41,15 @@ export function encodeBase64Url(bytes: Uint8Array): string {
 }
 
 export function isValidProofHash(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
+  if (typeof value !== 'string' || value.length !== OPEN_PROOF_ENCODED_LENGTH) return false;
   const decoded = decodeBase64Url(value);
   return decoded !== null && decoded.byteLength === OPEN_PROOF_HASH_BYTES;
 }
 
 export async function hashProofBytes(proofBytes: Uint8Array): Promise<Uint8Array> {
-  const digest = await crypto.subtle.digest('SHA-256', proofBytes);
+  const bytes = new Uint8Array(proofBytes.byteLength);
+  bytes.set(proofBytes);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
   return new Uint8Array(digest);
 }
 

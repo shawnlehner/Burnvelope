@@ -35,6 +35,7 @@ export async function GET(context: APIContext): Promise<Response> {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
     'Access-Control-Allow-Headers': `Content-Type, ${OPEN_PROOF_HEADER}`,
+    'Cache-Control': 'no-store',
   };
 
   try {
@@ -84,9 +85,11 @@ export async function GET(context: APIContext): Promise<Response> {
 
     // New secrets require a proof derived from the link key.
     // A missing or wrong proof leaves the secret in place.
-    if (secretData.proofHash) {
+    if (secretData.proofHash !== undefined) {
       const providedProof = request.headers.get(OPEN_PROOF_HEADER);
-      const matched = await proofMatchesHash(providedProof, secretData.proofHash);
+      const matched = typeof secretData.proofHash === 'string'
+        ? await proofMatchesHash(providedProof, secretData.proofHash)
+        : false;
       if (!matched) {
         return jsonResponse<ErrorResponse>(
           { error: GENERIC_NOT_FOUND },
@@ -123,6 +126,7 @@ export async function OPTIONS(): Promise<Response> {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
       'Access-Control-Allow-Headers': `Content-Type, ${OPEN_PROOF_HEADER}`,
+      'Cache-Control': 'no-store',
     },
   });
 }
@@ -137,6 +141,7 @@ export async function HEAD(): Promise<Response> {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
       'Access-Control-Allow-Headers': `Content-Type, ${OPEN_PROOF_HEADER}`,
+      'Cache-Control': 'no-store',
     },
   });
 }
@@ -194,6 +199,7 @@ function jsonResponse<T>(data: T, status: number, headers: Record<string, string
     status,
     headers: {
       'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
       ...headers,
     },
   });

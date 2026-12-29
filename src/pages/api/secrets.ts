@@ -45,6 +45,7 @@ export async function POST(context: APIContext): Promise<Response> {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
+    'Cache-Control': 'no-store',
   };
 
   try {
@@ -148,6 +149,7 @@ export async function OPTIONS(): Promise<Response> {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
+      'Cache-Control': 'no-store',
     },
   });
 }
@@ -208,6 +210,7 @@ function jsonResponse<T>(data: T, status: number, headers: Record<string, string
     status,
     headers: {
       'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
       ...headers,
     },
   });
