@@ -36,18 +36,18 @@ export async function GET(context: APIContext): Promise<Response> {
   try {
     // Validate environment bindings
     if (!env?.SECRETS) {
-      console.error('KV namespace SECRETS not bound');
+      console.error('Secret API is not configured');
       return jsonResponse<ErrorResponse>(
-        { error: 'Server configuration error: KV not bound' },
+        { error: 'Failed to retrieve secret' },
         500,
         corsHeaders
       );
     }
 
     if (!env?.ENCRYPTION_KEY) {
-      console.error('ENCRYPTION_KEY not set');
+      console.error('Secret API is not configured');
       return jsonResponse<ErrorResponse>(
-        { error: 'Server configuration error: encryption key not set' },
+        { error: 'Failed to retrieve secret' },
         500,
         corsHeaders
       );
@@ -90,7 +90,7 @@ export async function GET(context: APIContext): Promise<Response> {
       corsHeaders
     );
   } catch (error) {
-    console.error('Error retrieving secret:', error);
+    console.error('Error retrieving secret:', error instanceof Error ? error.name : 'unknown');
     return jsonResponse<ErrorResponse>(
       { error: 'Failed to retrieve secret' },
       500,
