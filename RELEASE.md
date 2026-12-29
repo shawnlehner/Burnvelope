@@ -9,7 +9,7 @@ This note records the release path shown by the repository, GitHub checks, and C
 3. Cloudflare Pages builds the pull request and posts a preview deployment comment from `cloudflare-workers-and-pages[bot]`.
 4. Merge the pull request into `main` after review.
 
-Recent merges to `main` (`40d3361` and `8d4a0cc`) each produced a successful `Cloudflare Pages` check titled `Deployed successfully`. Pull request builds include a branch preview URL. The `main` checks list a `pages.dev` deployment URL and do not include a branch preview URL.
+Recent merges to `main` (`40d3361`, `8d4a0cc`, and `2371f64`) each produced a successful `Cloudflare Pages` check titled `Deployed successfully`. Pull request builds include a branch preview URL. The `main` checks list a `pages.dev` deployment URL and do not include a branch preview URL.
 
 The repository README also describes a manual deploy with `npm run build` and `npx wrangler deploy`. `wrangler.toml` names the project `burnvelope` and binds the `SECRETS` KV namespace.
 
