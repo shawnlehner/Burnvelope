@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { decrypt, getKeyFromHash, isValidKey } from '../lib/crypto';
+import { decrypt, getKeyFromHash, deriveOpenProof } from '../lib/crypto';
 
 interface ViewSecretProps {
   secretId: string;
@@ -60,8 +60,13 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
     setState('revealing');
 
     try {
-      // Fetch the secret from API
-      const response = await fetch(`/api/secrets/${secretId}`);
+      // Prove possession of the link key without sending the key itself.
+      const openProof = await deriveOpenProof(key);
+      const response = await fetch(`/api/secrets/${secretId}`, {
+        headers: {
+          'X-Burnvelope-Proof': openProof,
+        },
+      });
 
       if (response.status === 404) {
         setState('not_found');

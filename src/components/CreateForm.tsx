@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { generateKey, encrypt, createShareUrl } from '../lib/crypto';
+import { generateKey, encrypt, createShareUrl, deriveOpenProof, hashOpenProof } from '../lib/crypto';
 
 interface ExpirationOption {
   value: number;
@@ -41,6 +41,10 @@ export default function CreateForm() {
       // Encrypt the secret
       const encryptedData = await encrypt(secret, clientKey);
 
+      // Derive a separate proof and send only its hash. The key stays in the browser.
+      const openProof = await deriveOpenProof(clientKey);
+      const proofHash = await hashOpenProof(openProof);
+
       setState('sending');
 
       // Send to API
@@ -52,6 +56,7 @@ export default function CreateForm() {
         body: JSON.stringify({
           encryptedData,
           expiresIn,
+          proofHash,
         }),
       });
 

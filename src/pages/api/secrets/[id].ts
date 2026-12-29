@@ -4,10 +4,12 @@
  */
 
 import type { APIContext } from 'astro';
+import { OPEN_PROOF_HEADER, proofMatchesHash } from '../../../lib/open-proof';
 
 interface StoredSecret {
   data: string;
   createdAt: number;
+  proofHash?: string;
 }
 
 interface GetSecretResponse {
@@ -18,8 +20,10 @@ interface ErrorResponse {
   error: string;
 }
 
+const GENERIC_NOT_FOUND = 'Secret not found or already viewed';
+
 export async function GET(context: APIContext): Promise<Response> {
-  const { params, locals } = context;
+  const { params, locals, request } = context;
   const id = params.id as string;
 
   // Access Cloudflare runtime - try both possible locations
@@ -30,7 +34,8 @@ export async function GET(context: APIContext): Promise<Response> {
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': `Content-Type, ${OPEN_PROOF_HEADER}`,
+    'Cache-Control': 'no-store',
   };
 
   try {
@@ -69,7 +74,7 @@ export async function GET(context: APIContext): Promise<Response> {
 
     if (!stored) {
       return jsonResponse<ErrorResponse>(
-        { error: 'Secret not found or already viewed' },
+        { error: GENERIC_NOT_FOUND },
         404,
         corsHeaders
       );
@@ -77,6 +82,22 @@ export async function GET(context: APIContext): Promise<Response> {
 
     // Parse stored data
     const secretData: StoredSecret = JSON.parse(stored);
+
+    // New secrets require a proof derived from the link key.
+    // A missing or wrong proof leaves the secret in place.
+    if (secretData.proofHash !== undefined) {
+      const providedProof = request.headers.get(OPEN_PROOF_HEADER);
+      const matched = typeof secretData.proofHash === 'string'
+        ? await proofMatchesHash(providedProof, secretData.proofHash)
+        : false;
+      if (!matched) {
+        return jsonResponse<ErrorResponse>(
+          { error: GENERIC_NOT_FOUND },
+          404,
+          corsHeaders
+        );
+      }
+    }
 
     // Delete immediately (one-time use)
     await env.SECRETS.delete(key);
@@ -104,7 +125,8 @@ export async function OPTIONS(): Promise<Response> {
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': `Content-Type, ${OPEN_PROOF_HEADER}`,
+      'Cache-Control': 'no-store',
     },
   });
 }
@@ -118,7 +140,8 @@ export async function HEAD(): Promise<Response> {
       'Content-Length': '0',
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': `Content-Type, ${OPEN_PROOF_HEADER}`,
+      'Cache-Control': 'no-store',
     },
   });
 }
@@ -176,6 +199,7 @@ function jsonResponse<T>(data: T, status: number, headers: Record<string, string
     status,
     headers: {
       'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
       ...headers,
     },
   });
