@@ -4,6 +4,7 @@
  */
 
 import type { APIContext } from 'astro';
+import { scheduleDailyCount, waitUntilFromLocals } from '../../../lib/daily-counts';
 import { OPEN_PROOF_HEADER, proofMatchesHash } from '../../../lib/open-proof';
 
 interface StoredSecret {
@@ -104,6 +105,13 @@ export async function GET(context: APIContext): Promise<Response> {
 
     // Decrypt server-side encryption
     const clientEncrypted = await serverDecrypt(secretData.data, env.ENCRYPTION_KEY);
+
+    scheduleDailyCount({
+      request,
+      kv: env.SECRETS,
+      kind: 'opened',
+      waitUntil: waitUntilFromLocals(locals),
+    });
 
     return jsonResponse<GetSecretResponse>(
       { encryptedData: clientEncrypted },

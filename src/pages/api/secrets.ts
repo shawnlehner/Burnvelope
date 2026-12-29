@@ -5,6 +5,7 @@
 
 import type { APIContext } from 'astro';
 import { customAlphabet } from 'nanoid';
+import { scheduleDailyCount, waitUntilFromLocals } from '../../lib/daily-counts';
 import { isValidProofHash } from '../../lib/open-proof';
 
 // Custom ID generator using only alphanumeric characters (no - or _)
@@ -123,6 +124,13 @@ export async function POST(context: APIContext): Promise<Response> {
 
     await env.SECRETS.put(`secret:${id}`, JSON.stringify(storageData), {
       expirationTtl: expiresIn,
+    });
+
+    scheduleDailyCount({
+      request,
+      kv: env.SECRETS,
+      kind: 'created',
+      waitUntil: waitUntilFromLocals(locals),
     });
 
     // Calculate expiration timestamp
