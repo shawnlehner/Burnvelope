@@ -304,7 +304,7 @@ const breadcrumbSchema = {
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     font-size: var(--font-size-sm);
-    color: var(--color-accent-success);
+    color: #047857;
     background: rgba(5, 150, 105, 0.1);
     border-radius: var(--radius-lg);
     margin-bottom: var(--space-6);
@@ -357,6 +357,7 @@ const breadcrumbSchema = {
     margin: var(--space-4) 0 var(--space-6);
     padding: var(--space-4);
     font-size: var(--font-size-sm);
+    color: var(--color-text-primary);
     background: var(--color-bg-tertiary);
     border-radius: var(--radius-lg);
   }
@@ -411,5 +412,15 @@ const breadcrumbSchema = {
       align-items: flex-start;
       text-align: left;
     }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"]) .view-secret--revealed .deleted-notice) {
+      color: #34d399;
+    }
+  }
+
+  :global(:root[data-theme="dark"] .view-secret--revealed .deleted-notice) {
+    color: #34d399;
   }
 </style>

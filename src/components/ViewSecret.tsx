@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { decrypt, getKeyFromHash, deriveOpenProof } from '../lib/crypto';
 
 interface ViewSecretProps {
@@ -15,6 +15,8 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
   const [error, setError] = useState('');
   const [countdown, setCountdown] = useState(REVEAL_DELAY / 1000);
   const [copied, setCopied] = useState(false);
+  const revealInFlightRef = useRef(false);
+  const revealedRef = useRef(false);
 
   useEffect(() => {
     // Validate key from URL hash
@@ -50,6 +52,10 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
   }, [state, countdown]);
 
   const handleReveal = async () => {
+    if (revealInFlightRef.current || revealedRef.current) {
+      return;
+    }
+
     const key = getKeyFromHash();
 
     if (!key) {
@@ -57,6 +63,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
       return;
     }
 
+    revealInFlightRef.current = true;
     setState('revealing');
 
     try {
@@ -69,8 +76,11 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
         cache: 'no-store',
       });
 
+      if (revealedRef.current) {
+        return;
+      }
+
       // Used, expired, missing, and wrong-proof opens all share this 404.
-      // Show the result immediately; do not wait on the response body.
       if (response.status === 404) {
         setState('not_found');
         return;
@@ -85,12 +95,21 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
 
       // Decrypt client-side
       const decrypted = await decrypt(data.encryptedData, key);
+      if (revealedRef.current) {
+        return;
+      }
+      revealedRef.current = true;
       setSecret(decrypted);
       setState('revealed');
     } catch (err) {
+      if (revealedRef.current) {
+        return;
+      }
       console.error('Error revealing secret:', err);
       setError(err instanceof Error ? err.message : 'Failed to decrypt secret');
       setState('error');
+    } finally {
+      revealInFlightRef.current = false;
     }
   };
 
@@ -151,7 +170,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
         <h2>Secret Not Found</h2>
         <p>
           This secret can't be opened. It may have already been viewed or expired, or the link may be
-          incomplete. Check it against the original link, or ask the sender for a new one.
+          incomplete or changed. Check it against the original link, or ask the sender for a new one.
         </p>
         <p className="not-found-note">
           Remember, secrets can only be viewed once. If you need to share the information again,
