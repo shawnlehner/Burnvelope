@@ -234,6 +234,11 @@ test('opening with duplicate proof headers fails and leaves a new secret in plac
   await assertSecretStillOpens(id, proof);
 });
 
+test('create and open still succeed with daily counting in place', async () => {
+  const { id, proof } = await createSecret();
+  await assertSecretStillOpens(id, proof);
+});
+
 test('the right proof opens a new secret once', async () => {
   const { id, proof } = await createSecret();
 
