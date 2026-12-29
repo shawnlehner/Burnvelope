@@ -1,0 +1,52 @@
+---
+import Layout from '../components/Layout.astro';
+
+export const prerender = true;
+---
+
+<Layout
+  title="Page not found"
+  description="This page does not exist."
+  noindex
+  canonicalUrl={false}
+>
+  <section class="not-found">
+    <div class="container container--narrow">
+      <h1>Page not found</h1>
+      <p>This page does not exist.</p>
+      <a href="/">Home</a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .not-found {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 200px);
+    padding: var(--space-12) 0;
+    text-align: center;
+  }
+
+  .not-found h1 {
+    font-size: var(--font-size-3xl);
+    margin-bottom: var(--space-3);
+  }
+
+  .not-found p {
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-6);
+  }
+
+  .not-found a {
+    color: var(--color-brand-accent);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+  }
+
+  .not-found a:hover {
+    color: var(--color-brand-accent-hover);
+    text-decoration: underline;
+  }
+</style>

@@ -10,7 +10,7 @@ if (!id || id.length < 6 || id.length > 12) {
 }
 
 // Breadcrumb schema for SEO
-const siteUrl = 'https://burnvelope.com';
+const siteUrl = 'https://www.burnvelope.com';
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
@@ -34,6 +34,8 @@ const breadcrumbSchema = {
 <Layout
   title="View Your Encrypted Secret"
   description="You've received a secure, encrypted secret via Burnvelope. This link can only be viewed once before it's permanently deleted. View it now to reveal the contents."
+  noindex
+  canonicalUrl={false}
 >
   <section class="view-page">
     <div class="container container--narrow">
