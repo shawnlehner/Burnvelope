@@ -4,10 +4,12 @@
  */
 
 import type { APIContext } from 'astro';
+import { OPEN_PROOF_HEADER, proofMatchesHash } from '../../../lib/open-proof';
 
 interface StoredSecret {
   data: string;
   createdAt: number;
+  proofHash?: string;
 }
 
 interface GetSecretResponse {
@@ -18,8 +20,10 @@ interface ErrorResponse {
   error: string;
 }
 
+const GENERIC_NOT_FOUND = 'Secret not found or already viewed';
+
 export async function GET(context: APIContext): Promise<Response> {
-  const { params, locals } = context;
+  const { params, locals, request } = context;
   const id = params.id as string;
 
   // Access Cloudflare runtime - try both possible locations
@@ -30,7 +34,7 @@ export async function GET(context: APIContext): Promise<Response> {
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': `Content-Type, ${OPEN_PROOF_HEADER}`,
   };
 
   try {
@@ -69,7 +73,7 @@ export async function GET(context: APIContext): Promise<Response> {
 
     if (!stored) {
       return jsonResponse<ErrorResponse>(
-        { error: 'Secret not found or already viewed' },
+        { error: GENERIC_NOT_FOUND },
         404,
         corsHeaders
       );
@@ -77,6 +81,20 @@ export async function GET(context: APIContext): Promise<Response> {
 
     // Parse stored data
     const secretData: StoredSecret = JSON.parse(stored);
+
+    // New secrets require a proof derived from the link key.
+    // A missing or wrong proof leaves the secret in place.
+    if (secretData.proofHash) {
+      const providedProof = request.headers.get(OPEN_PROOF_HEADER);
+      const matched = await proofMatchesHash(providedProof, secretData.proofHash);
+      if (!matched) {
+        return jsonResponse<ErrorResponse>(
+          { error: GENERIC_NOT_FOUND },
+          404,
+          corsHeaders
+        );
+      }
+    }
 
     // Delete immediately (one-time use)
     await env.SECRETS.delete(key);
@@ -104,7 +122,7 @@ export async function OPTIONS(): Promise<Response> {
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': `Content-Type, ${OPEN_PROOF_HEADER}`,
     },
   });
 }
@@ -118,7 +136,7 @@ export async function HEAD(): Promise<Response> {
       'Content-Length': '0',
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': `Content-Type, ${OPEN_PROOF_HEADER}`,
     },
   });
 }

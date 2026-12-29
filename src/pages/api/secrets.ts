@@ -5,6 +5,7 @@
 
 import type { APIContext } from 'astro';
 import { customAlphabet } from 'nanoid';
+import { isValidProofHash } from '../../lib/open-proof';
 
 // Custom ID generator using only alphanumeric characters (no - or _)
 const nanoid = customAlphabet('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', 8);
@@ -12,6 +13,7 @@ const nanoid = customAlphabet('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvw
 interface CreateSecretRequest {
   encryptedData: string;
   expiresIn?: number;
+  proofHash?: string;
 }
 
 interface CreateSecretResponse {
@@ -90,6 +92,19 @@ export async function POST(context: APIContext): Promise<Response> {
     let expiresIn = body.expiresIn ?? DEFAULT_EXPIRATION;
     expiresIn = Math.max(MIN_EXPIRATION, Math.min(MAX_EXPIRATION, expiresIn));
 
+    // Optional for older clients. New clients send a hash of a key-derived proof.
+    let proofHash: string | undefined;
+    if (body.proofHash !== undefined) {
+      if (!isValidProofHash(body.proofHash)) {
+        return jsonResponse<ErrorResponse>(
+          { error: 'Failed to create secret' },
+          400,
+          corsHeaders
+        );
+      }
+      proofHash = body.proofHash;
+    }
+
     // Generate unique ID
     const id = nanoid();
 
@@ -97,10 +112,13 @@ export async function POST(context: APIContext): Promise<Response> {
     const serverEncrypted = await serverEncrypt(body.encryptedData, env.ENCRYPTION_KEY);
 
     // Store in KV with TTL
-    const storageData = {
+    const storageData: { data: string; createdAt: number; proofHash?: string } = {
       data: serverEncrypted,
       createdAt: Date.now(),
     };
+    if (proofHash) {
+      storageData.proofHash = proofHash;
+    }
 
     await env.SECRETS.put(`secret:${id}`, JSON.stringify(storageData), {
       expirationTtl: expiresIn,

@@ -162,6 +162,47 @@ function base64urlToArrayBuffer(base64url: string): ArrayBuffer {
   return base64ToArrayBuffer(base64);
 }
 
+const OPEN_PROOF_INFO = 'burnvelope-open-proof-v1';
+const OPEN_PROOF_LENGTH = 32;
+
+/**
+ * Derive a separate open-proof from the client encryption key.
+ * Domain-separated HKDF keeps this value independent of the AES key.
+ * The encryption key itself is never sent to the server.
+ */
+export async function deriveOpenProof(keyBase64url: string): Promise<string> {
+  const rawKey = base64urlToArrayBuffer(keyBase64url);
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    rawKey,
+    'HKDF',
+    false,
+    ['deriveBits']
+  );
+
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: new Uint8Array(0),
+      info: new TextEncoder().encode(OPEN_PROOF_INFO),
+    },
+    keyMaterial,
+    OPEN_PROOF_LENGTH * 8
+  );
+
+  return arrayBufferToBase64url(bits);
+}
+
+/**
+ * Hash an open-proof for storage. The server stores only this hash.
+ */
+export async function hashOpenProof(proofBase64url: string): Promise<string> {
+  const proofBytes = base64urlToArrayBuffer(proofBase64url);
+  const digest = await crypto.subtle.digest('SHA-256', proofBytes);
+  return arrayBufferToBase64url(digest);
+}
+
 /**
  * Validate that a string is a valid Base64url-encoded key
  */
