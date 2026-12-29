@@ -9,18 +9,24 @@ export const NOSNIFF_VALUE = 'nosniff';
 export const DEFAULT_REFERRER_POLICY = 'strict-origin-when-cross-origin';
 export const SECRET_REFERRER_POLICY = 'no-referrer';
 
-const ANALYTICS_SCRIPT_HOSTS = ['https://www.googletagmanager.com'];
+const ANALYTICS_SCRIPT_HOSTS = [
+  'https://www.googletagmanager.com',
+  'https://static.cloudflareinsights.com',
+];
 const ANALYTICS_CONNECT_HOSTS = [
   'https://www.google-analytics.com',
   'https://*.google-analytics.com',
   'https://*.analytics.google.com',
   'https://www.googletagmanager.com',
+  'https://cloudflareinsights.com',
 ];
 const ANALYTICS_IMG_HOSTS = [
   'https://www.google-analytics.com',
   'https://*.google-analytics.com',
   'https://www.googletagmanager.com',
 ];
+const CLOUDFLARE_INSIGHTS_SCRIPT_HOST = 'https://static.cloudflareinsights.com';
+const CLOUDFLARE_INSIGHTS_CONNECT_HOST = 'https://cloudflareinsights.com';
 
 const SCRIPT_TAG_RE = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
 
@@ -32,6 +38,15 @@ export function isAnalyticsPagePath(pathname) {
   return pathname === '/' || pathname === '/index.html' || pathname === '/about' || pathname === '/about/' || pathname === '/about/index.html';
 }
 
+export function allowsCloudflareInsights(pathname) {
+  return !isSecretPagePath(pathname);
+}
+
+function scriptType(attrs) {
+  const match = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  return (match?.[1] || match?.[2] || match?.[3] || '').trim().toLowerCase();
+}
+
 export function extractInlineScripts(html) {
   const scripts = [];
   SCRIPT_TAG_RE.lastIndex = 0;
@@ -39,6 +54,9 @@ export function extractInlineScripts(html) {
   while ((match = SCRIPT_TAG_RE.exec(html)) !== null) {
     const attrs = match[1] || '';
     if (/\bsrc\s*=/.test(attrs)) {
+      continue;
+    }
+    if (scriptType(attrs) === 'application/ld+json') {
       continue;
     }
     scripts.push(match[2] ?? '');
@@ -59,7 +77,7 @@ export async function hashInlineScripts(html, digest) {
   return hashes;
 }
 
-export function buildContentSecurityPolicy({ hashes, analytics }) {
+export function buildContentSecurityPolicy({ hashes, analytics, cloudflareInsights = analytics }) {
   const scriptSrc = ["'self'", ...hashes.map((hash) => `'${hash}'`)];
   const connectSrc = ["'self'"];
   const imgSrc = ["'self'", 'data:'];
@@ -68,6 +86,9 @@ export function buildContentSecurityPolicy({ hashes, analytics }) {
     scriptSrc.push(...ANALYTICS_SCRIPT_HOSTS);
     connectSrc.push(...ANALYTICS_CONNECT_HOSTS);
     imgSrc.push(...ANALYTICS_IMG_HOSTS);
+  } else if (cloudflareInsights) {
+    scriptSrc.push(CLOUDFLARE_INSIGHTS_SCRIPT_HOST);
+    connectSrc.push(CLOUDFLARE_INSIGHTS_CONNECT_HOST);
   }
 
   return [

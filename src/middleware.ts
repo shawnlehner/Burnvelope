@@ -2,6 +2,7 @@ import { defineMiddleware } from 'astro:middleware';
 import {
   applySecurityHeaders,
   buildContentSecurityPolicy,
+  allowsCloudflareInsights,
   hashInlineScripts,
   isAnalyticsPagePath,
   securityHeaderMap,
@@ -28,6 +29,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const csp = buildContentSecurityPolicy({
       hashes,
       analytics: isAnalyticsPagePath(pathname),
+      cloudflareInsights: allowsCloudflareInsights(pathname),
     });
     const secured = applySecurityHeaders(
       new Response(html, response),

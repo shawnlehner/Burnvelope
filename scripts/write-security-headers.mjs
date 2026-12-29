@@ -84,7 +84,11 @@ for (const file of htmlFiles) {
   pages.push({ file, hashes, paths: pathsForHtmlFile(file) });
 }
 
-const defaultCsp = buildContentSecurityPolicy({ hashes: allHashes, analytics: false });
+const defaultCsp = buildContentSecurityPolicy({
+  hashes: allHashes,
+  analytics: false,
+  cloudflareInsights: true,
+});
 assertHeaderLength(`Content-Security-Policy: ${defaultCsp}`);
 
 const blocks = [
@@ -103,7 +107,11 @@ for (const page of pages) {
   if (!analytics) {
     continue;
   }
-  const csp = buildContentSecurityPolicy({ hashes: page.hashes, analytics: true });
+  const csp = buildContentSecurityPolicy({
+    hashes: page.hashes,
+    analytics: true,
+    cloudflareInsights: true,
+  });
   assertHeaderLength(`Content-Security-Policy: ${csp}`);
   for (const path of page.paths) {
     if (writtenPaths.has(path)) {
