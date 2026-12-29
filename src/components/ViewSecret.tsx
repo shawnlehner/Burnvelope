@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { decrypt, getKeyFromHash, deriveOpenProof } from '../lib/crypto';
+import { readApiError } from '../lib/api-error';
 
 interface ViewSecretProps {
   secretId: string;
@@ -74,8 +75,7 @@ export default function ViewSecret({ secretId }: ViewSecretProps) {
       }
 
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Failed to retrieve secret');
+        throw new Error(await readApiError(response, 'Failed to retrieve secret'));
       }
 
       const data = await response.json();

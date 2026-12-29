@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
+import securityHeaders from './src/integrations/security-headers.mjs';
 
 export default defineConfig({
   output: 'server',
@@ -9,6 +10,6 @@ export default defineConfig({
       enabled: true,
     },
   }),
-  integrations: [react()],
+  integrations: [react(), securityHeaders()],
   site: 'https://www.burnvelope.com',
 });

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { generateKey, encrypt, createShareUrl, deriveOpenProof, hashOpenProof } from '../lib/crypto';
+import { readApiError } from '../lib/api-error';
 
 interface ExpirationOption {
   value: number;
@@ -80,8 +81,7 @@ export default function CreateForm() {
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Failed to create secret');
+        throw new Error(await readApiError(response, 'Failed to create secret'));
       }
 
       const data = await response.json();
