@@ -10,7 +10,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "node --test test/*.test.mjs && playwright test"
+    "test": "node --input-type=module -e \"import { existsSync } from 'node:fs'; if (!existsSync('dist')) { console.error('dist/ is missing. Run npm run build before npm test.'); process.exit(1); }\" && node --test test/*.test.mjs && playwright test"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.0.1",

@@ -5,7 +5,7 @@
  */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -22,9 +22,6 @@ rmSync(persistDir, { recursive: true, force: true });
 mkdirSync(persistDir, { recursive: true });
 
 const encryptionKey = randomBytes(32).toString('base64');
-writeFileSync(resolve(root, '.dev.vars'), `ENCRYPTION_KEY=${encryptionKey}\n`, {
-  mode: 0o600,
-});
 
 const wrangler = resolve(root, 'node_modules/.bin/wrangler');
 const child = spawn(
@@ -37,6 +34,8 @@ const child = spawn(
     'SECRETS',
     '--kv',
     'SESSION',
+    '--binding',
+    `ENCRYPTION_KEY=${encryptionKey}`,
     '--compatibility-date',
     '2025-08-15',
     '--compatibility-flag',
