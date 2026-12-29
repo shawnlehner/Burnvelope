@@ -37,7 +37,7 @@ const organizationSchema = {
   '@type': 'Organization',
   name: siteName,
   url: siteUrl,
-  logo: `${siteUrl}/og-image.png`,
+  logo: `${siteUrl}/favicon-512x512.png`,
   description: 'Secure one-time secret sharing with end-to-end encryption',
   sameAs: ['https://github.com/shawnlehner/burnvelope'],
 };
@@ -127,12 +127,8 @@ const softwareAppSchema = {
     <meta name="twitter:image:alt" content="Burnvelope - Secure One-Time Secret Sharing" />
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
 
     <title>{fullTitle}</title>
 
@@ -152,9 +148,10 @@ const softwareAppSchema = {
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="site-wrapper">
       <Header />
-      <main>
+      <main id="main-content">
         <slot />
       </main>
       <Footer />

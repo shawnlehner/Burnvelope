@@ -52,8 +52,10 @@ function trackSecretOpens(page: Page) {
 
 function alterKey(shareUrl: string) {
   return shareUrl.replace(/#(.+)$/, (_match, key: string) => {
-    const last = key.at(-1) === 'A' ? 'B' : 'A';
-    return `#${key.slice(0, -1)}${last}`;
+    // Flip a leading character so the decoded key bytes always change.
+    // The final base64url character can encode unused padding bits.
+    const first = key.at(0) === 'A' ? 'B' : 'A';
+    return `#${first}${key.slice(1)}`;
   });
 }
 

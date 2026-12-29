@@ -38,6 +38,8 @@ async function expectSecurityHeaders(
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['strict-transport-security']).toBe('max-age=15552000');
   expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).not.toContain('fonts.googleapis.com');
+  expect(csp).not.toContain('fonts.gstatic.com');
   expect(csp).toContain("script-src 'self' 'sha256-");
   expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
   if (options.analytics) {

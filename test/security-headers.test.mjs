@@ -63,7 +63,11 @@ test('CSP uses hashes for scripts and omits analytics hosts on secret pages', as
   assert.doesNotMatch(secretCsp, /script-src[^;]*unsafe-inline/);
   assert.match(secretCsp, /frame-ancestors 'none'/);
   assert.doesNotMatch(secretCsp, /googletagmanager|google-analytics|cloudflareinsights/);
+  assert.doesNotMatch(secretCsp, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+  assert.match(secretCsp, /style-src 'self' 'unsafe-inline'/);
+  assert.match(secretCsp, /font-src 'self'/);
   assert.match(secretCsp, /connect-src 'self'(;|$)/);
+  assert.doesNotMatch(homeCsp, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
   assert.match(homeCsp, /https:\/\/www\.googletagmanager\.com/);
   assert.match(homeCsp, /https:\/\/static\.cloudflareinsights\.com/);
   assert.match(homeCsp, /https:\/\/cloudflareinsights\.com/);
@@ -112,4 +116,10 @@ test('built static pages ship matching CSP hashes in _headers', async () => {
   assert.match(defaultRule, /static\.cloudflareinsights\.com/);
   assert.match(defaultRule, /cloudflareinsights\.com/);
   assert.doesNotMatch(defaultRule, /googletagmanager|google-analytics/);
+  assert.doesNotMatch(headers, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+  assert.match(headers, /\/_astro\/\*\n {2}! Cache-Control\n {2}Cache-Control: public, max-age=31536000, immutable/);
+  assert.match(headers, /https:\/\/:project\.pages\.dev\/\*\n {2}X-Robots-Tag: noindex/);
+  assert.match(headers, /https:\/\/:version\.:project\.pages\.dev\/\*\n {2}X-Robots-Tag: noindex/);
+  assert.doesNotMatch(defaultRule, /X-Robots-Tag/);
+  assert.doesNotMatch(homeRule, /Cache-Control/);
 });

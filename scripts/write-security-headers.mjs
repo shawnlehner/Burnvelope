@@ -98,6 +98,12 @@ const blocks = [
     `Referrer-Policy: ${DEFAULT_REFERRER_POLICY}`,
     `Content-Security-Policy: ${defaultCsp}`,
   ]),
+  headerBlock('/_astro/*', [
+    '! Cache-Control',
+    'Cache-Control: public, max-age=31536000, immutable',
+  ]),
+  headerBlock('https://:project.pages.dev/*', ['X-Robots-Tag: noindex']),
+  headerBlock('https://:version.:project.pages.dev/*', ['X-Robots-Tag: noindex']),
 ];
 
 const writtenPaths = new Set(['/*']);

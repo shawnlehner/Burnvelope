@@ -5,6 +5,7 @@ import {
   allowsCloudflareInsights,
   hashInlineScripts,
   isAnalyticsPagePath,
+  robotsTagForHost,
   securityHeaderMap,
 } from './lib/security-headers.mjs';
 
@@ -21,6 +22,7 @@ async function sha256Base64(value: string): Promise<string> {
 export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
   const pathname = context.url.pathname;
+  const hostname = context.url.hostname;
   const contentType = response.headers.get('content-type') || '';
 
   if (contentType.includes('text/html')) {
@@ -31,12 +33,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
       analytics: isAnalyticsPagePath(pathname),
       cloudflareInsights: allowsCloudflareInsights(pathname),
     });
-    const secured = applySecurityHeaders(
-      new Response(html, response),
-      securityHeaderMap({ pathname, csp })
-    );
-    return secured;
+    const headers = securityHeaderMap({ pathname, csp });
+    const robots = robotsTagForHost(hostname);
+    if (robots) {
+      headers['X-Robots-Tag'] = robots;
+    }
+    return applySecurityHeaders(new Response(html, response), headers);
   }
 
-  return applySecurityHeaders(response, securityHeaderMap({ pathname }));
+  const headers = securityHeaderMap({ pathname });
+  const robots = robotsTagForHost(hostname);
+  if (robots) {
+    headers['X-Robots-Tag'] = robots;
+  }
+  return applySecurityHeaders(response, headers);
 });

@@ -4,7 +4,7 @@
 
 Share passwords, API keys, and sensitive information securely. View once, then it's gone forever.
 
-[burnvelope.com](https://burnvelope.com)
+[www.burnvelope.com](https://www.burnvelope.com)
 
 ---
 
@@ -70,7 +70,7 @@ Burnvelope uses a two-layer encryption model:
 The client-side encryption key is placed in the URL hash (the part after `#`):
 
 ```
-https://burnvelope.com/abc123#YourSecretKeyHere
+https://www.burnvelope.com/s/<id>#<key>
                                   └── never sent to server
 ```
 
