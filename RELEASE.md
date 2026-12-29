@@ -11,6 +11,17 @@ Merging to `main` builds and publishes to https://www.burnvelope.com/ automatica
 
 Pull request previews have no secret storage. Creating and opening secrets works in the tests and on the live site. Use previews for pages and wording.
 
+## Rate limiting
+
+On the `burnvelope.com` zone, open **Security rules** → **Create rule** → **Rate limiting rules** and use:
+
+- Name: `Limit secret API requests`
+- Expression: `(starts_with(http.request.uri.path, "/api/secrets"))`
+- Characteristic: IP
+- Rate: 15 requests per 10 seconds
+- Action: Block
+- Duration: 10 seconds
+
 ## Rollback
 
 Cloudflare Pages can restore a previous production deployment from the project's Deployments page. Preview deployments are not rollback targets. See [Cloudflare Pages rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/).
