@@ -1,19 +1,22 @@
 # Release
 
-This note records the release path that the repository and GitHub currently show.
+This note records the release path shown by the repository, GitHub checks, and Cloudflare Pages comments.
 
-## From pull request to `main`
+## From pull request to live
 
 1. Open a pull request against `main`.
-2. The `CI` workflow installs dependencies, builds the site, and runs the secret-lifecycle tests on the pull request and on pushes to `main`.
-3. Merge the pull request into `main` after review.
+2. The `CI` workflow installs dependencies, builds the site, and runs the repository tests on the pull request and on pushes to `main`.
+3. Cloudflare Pages builds the pull request and posts a preview deployment comment from `cloudflare-workers-and-pages[bot]`.
+4. Merge the pull request into `main` after review.
 
-The repository README describes a manual production deploy: `npm run build`, then `npx wrangler deploy`. `wrangler.toml` names the project `burnvelope` and binds the `SECRETS` KV namespace.
+Recent merges to `main` (`40d3361` and `8d4a0cc`) each produced a successful `Cloudflare Pages` check titled `Deployed successfully`. Pull request builds include a branch preview URL. The `main` checks list a `pages.dev` deployment URL and do not include a branch preview URL.
 
-GitHub shows no Deployments records and no commit checks or statuses on recent `main` commits. Those GitHub records do not show an automatic production deploy after a push to `main`.
+The repository README also describes a manual deploy with `npm run build` and `npx wrangler deploy`. `wrangler.toml` names the project `burnvelope` and binds the `SECRETS` KV namespace.
+
+GitHub Deployments records for this repository are empty. Production alias updates are not listed in the GitHub check output.
 
 ## Rollback
 
-The repository does not document a rollback procedure. GitHub has no deployment history for this project, so a previous production deployment cannot be identified from GitHub alone.
+Cloudflare Pages can restore a previous production deployment from the project's Deployments page. Preview deployments are not rollback targets. See [Cloudflare Pages rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/).
 
-If a bad change is already on `main`, revert it with a new pull request and merge that revert. Restoring an earlier live deployment, if the hosting provider keeps one, has to be done from that provider's deployment history.
+If a bad change is already on `main`, a revert pull request can also be opened and merged. After that merge, confirm the resulting Cloudflare Pages check on `main`.
