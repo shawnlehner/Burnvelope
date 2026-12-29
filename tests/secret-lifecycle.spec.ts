@@ -4,6 +4,10 @@ const ANALYTICS_HOST =
   /(?:^|\.)((google-analytics|googletagmanager|analytics\.google|doubleclick)\.com)$/i;
 
 const DUMMY_SECRET = 'ci-dummy-secret-do-not-use';
+const NOT_FOUND_MESSAGE =
+  "This secret can't be opened. It may have already been viewed or expired, or the link may be incomplete. Check it against the original link, or ask the sender for a new one.";
+const DELETED_MESSAGE = 'This secret has been permanently deleted from our servers.';
+const VALID_DUMMY_KEY = 'AAAAAAAAAAAAAAAAAAAAAA';
 
 async function blockAnalytics(context: BrowserContext) {
   await context.route('**/*', async (route) => {
@@ -23,6 +27,93 @@ async function revealSecret(page: Page) {
   await reveal.click();
 }
 
+async function createShareUrl(page: Page) {
+  await page.goto('/');
+  await page.locator('#secret').fill(DUMMY_SECRET);
+  await page.getByRole('button', { name: 'Create Secret Link' }).click();
+
+  const shareInput = page.locator('.url-input');
+  await expect(shareInput).toBeVisible();
+  const shareUrl = await shareInput.inputValue();
+  expect(shareUrl).toMatch(/\/s\/[A-Za-z0-9]+#.+/);
+  return shareUrl.replace(/^https?:\/\/[^/]+/, '');
+}
+
+function trackSecretOpens(page: Page) {
+  const consumeRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'GET' && /\/api\/secrets\//.test(request.url())) {
+      consumeRequests.push(request.url());
+    }
+  });
+  return consumeRequests;
+}
+
+function alterKey(shareUrl: string) {
+  return shareUrl.replace(/#(.+)$/, (_match, key: string) => {
+    const last = key.at(-1) === 'A' ? 'B' : 'A';
+    return `#${key.slice(0, -1)}${last}`;
+  });
+}
+
+async function expectNotFoundQuickly(page: Page) {
+  const reveal = page.getByRole('button', { name: 'Reveal Secret' });
+  await expect(reveal).toBeVisible({ timeout: 10_000 });
+  await expect(reveal).toBeEnabled();
+  const started = Date.now();
+  await reveal.click();
+  await expect(page.getByRole('heading', { name: 'Secret Not Found' })).toBeVisible({
+    timeout: 2_000,
+  });
+  expect(Date.now() - started).toBeLessThan(2_000);
+  await expect(page.getByRole('alert')).toContainText(NOT_FOUND_MESSAGE);
+  await expect(page.locator('.secret-content')).toHaveCount(0);
+}
+
+function parseRgb(color: string) {
+  const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!match) {
+    throw new Error(`Unsupported color: ${color}`);
+  }
+  return match.slice(1, 4).map(Number);
+}
+
+function channelLuminance(value: number) {
+  const scaled = value / 255;
+  return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+}
+
+function contrastRatio(foreground: string, background: string) {
+  const [fr, fg, fb] = parseRgb(foreground);
+  const [br, bg, bb] = parseRgb(background);
+  const lighter = Math.max(
+    0.2126 * channelLuminance(fr) + 0.7152 * channelLuminance(fg) + 0.0722 * channelLuminance(fb),
+    0.2126 * channelLuminance(br) + 0.7152 * channelLuminance(bg) + 0.0722 * channelLuminance(bb)
+  );
+  const darker = Math.min(
+    0.2126 * channelLuminance(fr) + 0.7152 * channelLuminance(fg) + 0.0722 * channelLuminance(fb),
+    0.2126 * channelLuminance(br) + 0.7152 * channelLuminance(bg) + 0.0722 * channelLuminance(bb)
+  );
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+async function expectDeletedMessageContrast(page: Page) {
+  const warning = page.locator('.revealed-warning');
+  await expect(warning).toHaveText(DELETED_MESSAGE);
+  await expect(warning).toHaveAttribute('role', 'status');
+
+  const colors = await warning.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const card = element.closest('.view-card') ?? document.body;
+    return {
+      color: style.color,
+      background: getComputedStyle(card).backgroundColor,
+    };
+  });
+
+  expect(contrastRatio(colors.color, colors.background)).toBeGreaterThanOrEqual(4.5);
+}
+
 test.describe('one-time secret lifecycle', () => {
   test.beforeEach(async ({ context }) => {
     await blockAnalytics(context);
@@ -31,23 +122,8 @@ test.describe('one-time secret lifecycle', () => {
   test('creates a secret, survives a page load, reveals once, then fails', async ({
     page,
   }) => {
-    await page.goto('/');
-    await page.locator('#secret').fill(DUMMY_SECRET);
-    await page.getByRole('button', { name: 'Create Secret Link' }).click();
-
-    const shareInput = page.locator('.url-input');
-    await expect(shareInput).toBeVisible();
-    const shareUrl = await shareInput.inputValue();
-    expect(shareUrl).toMatch(/\/s\/[A-Za-z0-9]+#.+/);
-
-    const localShareUrl = shareUrl.replace(/^https?:\/\/[^/]+/, '');
-
-    const consumeRequests: string[] = [];
-    page.on('request', (request) => {
-      if (request.method() === 'GET' && /\/api\/secrets\//.test(request.url())) {
-        consumeRequests.push(request.url());
-      }
-    });
+    const localShareUrl = await createShareUrl(page);
+    const consumeRequests = trackSecretOpens(page);
 
     await page.goto(localShareUrl);
     await expect(page.getByRole('button', { name: 'Reveal Secret' })).toBeVisible({
@@ -57,11 +133,89 @@ test.describe('one-time secret lifecycle', () => {
 
     await revealSecret(page);
     await expect(page.locator('.secret-content')).toHaveText(DUMMY_SECRET);
+    await expectDeletedMessageContrast(page);
+
+    await page.goto('/');
+    await page.goto(localShareUrl);
+    await expectNotFoundQuickly(page);
+  });
+
+  test('used links show a quick not-found answer after Reveal Secret', async ({ page }) => {
+    const localShareUrl = await createShareUrl(page);
+    const consumeRequests = trackSecretOpens(page);
+
+    await page.goto(localShareUrl);
+    await expect(page.getByRole('button', { name: 'Reveal Secret' })).toBeVisible({
+      timeout: 10_000,
+    });
+    expect(consumeRequests).toEqual([]);
+    await revealSecret(page);
+    await expect(page.locator('.secret-content')).toHaveText(DUMMY_SECRET);
+
+    await page.goto('/');
+    consumeRequests.length = 0;
+    await page.goto(localShareUrl);
+    await expect(page.getByRole('button', { name: 'Reveal Secret' })).toBeVisible({
+      timeout: 10_000,
+    });
+    expect(consumeRequests).toEqual([]);
+
+    await expectNotFoundQuickly(page);
+    expect(consumeRequests).toHaveLength(1);
+  });
+
+  test('missing links show a quick not-found answer after Reveal Secret', async ({ page }) => {
+    const consumeRequests = trackSecretOpens(page);
+    await page.goto(`/s/missing1#${VALID_DUMMY_KEY}`);
+    await expect(page.getByRole('button', { name: 'Reveal Secret' })).toBeVisible({
+      timeout: 10_000,
+    });
+    expect(consumeRequests).toEqual([]);
+
+    await expectNotFoundQuickly(page);
+    expect(consumeRequests).toHaveLength(1);
+  });
+
+  test('an altered key does not open or consume the secret', async ({ page }) => {
+    const localShareUrl = await createShareUrl(page);
+    const alteredShareUrl = alterKey(localShareUrl);
+    expect(alteredShareUrl).not.toEqual(localShareUrl);
+
+    const consumeRequests = trackSecretOpens(page);
+    await page.goto(alteredShareUrl);
+    await expect(page.getByRole('button', { name: 'Reveal Secret' })).toBeVisible({
+      timeout: 10_000,
+    });
+    expect(consumeRequests).toEqual([]);
+
+    await expectNotFoundQuickly(page);
 
     await page.goto('/');
     await page.goto(localShareUrl);
     await revealSecret(page);
-    await expect(page.getByRole('heading', { name: 'Secret Not Found' })).toBeVisible();
-    await expect(page.locator('.secret-content')).toHaveCount(0);
+    await expect(page.locator('.secret-content')).toHaveText(DUMMY_SECRET);
+  });
+
+  test('not-found and deleted messages stay readable on a phone-sized screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const localShareUrl = await createShareUrl(page);
+
+    await page.goto(localShareUrl);
+    await revealSecret(page);
+    await expect(page.locator('.secret-content')).toHaveText(DUMMY_SECRET);
+    await expectDeletedMessageContrast(page);
+    await expect(page.locator('.revealed-warning')).toBeVisible();
+
+    await page.goto('/');
+    await page.goto(localShareUrl);
+    await expectNotFoundQuickly(page);
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    const overflow = await page.locator('.view-card').evaluate((element) => {
+      return element.scrollWidth - element.clientWidth;
+    });
+    expect(overflow).toBeLessThanOrEqual(1);
   });
 });
