@@ -109,6 +109,20 @@ export async function OPTIONS(): Promise<Response> {
   });
 }
 
+// HEAD must not run GET: that handler deletes the stored secret.
+export async function HEAD(): Promise<Response> {
+  return new Response(null, {
+    status: 405,
+    headers: {
+      Allow: 'GET, OPTIONS',
+      'Content-Length': '0',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    },
+  });
+}
+
 /**
  * Server-side decryption using AES-GCM
  */
