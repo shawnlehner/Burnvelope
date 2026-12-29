@@ -70,8 +70,8 @@ Burnvelope uses a two-layer encryption model:
 The client-side encryption key is placed in the URL hash (the part after `#`):
 
 ```
-https://burnvelope.com/abc123#YourSecretKeyHere
-                                  └── never sent to server
+https://burnvelope.com/s/abc123#YourSecretKeyHere
+                                    └── never sent to server
 ```
 
 By design, browsers **never send the hash fragment to the server**. This is a fundamental part of how URLs work. The key travels with the link but never touches our servers.
@@ -118,7 +118,7 @@ src/
 ├── pages/
 │   ├── index.astro         # Homepage with create form
 │   ├── about.astro         # About page with security details
-│   ├── view/
+│   ├── s/
 │   │   └── [id].astro      # Secret viewing page
 │   └── api/
 │       ├── secrets.ts      # POST endpoint - create secrets
