@@ -211,7 +211,12 @@ Paste your generated key when prompted.
 
 ### Step 3: Deploy
 
-Merging to `main` builds and publishes to https://www.burnvelope.com/ automatically. Do not deploy by hand with `npx wrangler deploy`.
+Deploy to Cloudflare Workers:
+
+```bash
+npm run build
+npx wrangler deploy
+```
 
 ### Configuration Reference
 
