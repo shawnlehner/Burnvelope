@@ -2,12 +2,12 @@
 const faqs = [
   {
     question: 'Is Burnvelope really secure?',
-    answer: 'Yes. Burnvelope uses double-layer AES-GCM encryption. Your secret is first encrypted in your browser (AES-128), then encrypted again on our servers (AES-256). The client encryption key is embedded in the URL hash, which is never sent to our servers. Even if our database was compromised, attackers would only see double-encrypted data they cannot decrypt. <a href="/about">Learn more about our security model</a>.',
+    answer: 'Yes. Burnvelope uses double-layer AES-GCM encryption. Your secret is first encrypted in your browser (AES-128), then encrypted again on our servers (AES-256). The client encryption key is embedded in the URL hash, which is never sent to our servers. Even if our database was compromised, attackers would only see double-encrypted data they cannot decrypt. <a href="/about/">Learn more about our security model</a>.',
     schemaAnswer: 'Yes. Burnvelope uses double-layer AES-GCM encryption. Your secret is first encrypted in your browser (AES-128), then encrypted again on our servers (AES-256). The client encryption key is embedded in the URL hash, which is never sent to our servers. Even if our database was compromised, attackers would only see double-encrypted data they cannot decrypt.',
   },
   {
     question: 'Can you read my secrets?',
-    answer: 'No. We designed Burnvelope with a <a href="/about">zero-knowledge architecture</a>. Your secret is encrypted with a key that never touches our servers—it stays in the URL. We only store double-encrypted data that is useless without the key in your link. We literally cannot read your secrets.',
+    answer: 'No. We designed Burnvelope with a <a href="/about/">zero-knowledge architecture</a>. Your secret is encrypted with a key that never touches our servers—it stays in the URL. We only store double-encrypted data that is useless without the key in your link. We literally cannot read your secrets.',
     schemaAnswer: 'No. We designed Burnvelope with a zero-knowledge architecture. Your secret is encrypted with a key that never touches our servers—it stays in the URL. We only store double-encrypted data that is useless without the key in your link. We literally cannot read your secrets.',
   },
   {

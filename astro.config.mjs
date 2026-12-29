@@ -10,5 +10,5 @@ export default defineConfig({
     },
   }),
   integrations: [react()],
-  site: 'https://burnvelope.com',
+  site: 'https://www.burnvelope.com',
 });

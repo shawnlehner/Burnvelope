@@ -1,9 +1,9 @@
 # Burnvelope Robots.txt
-# https://burnvelope.com
+# https://www.burnvelope.com
 
 User-agent: *
 Allow: /
 Disallow: /api/
 
 # Sitemap location
-Sitemap: https://burnvelope.com/sitemap-index.xml
+Sitemap: https://www.burnvelope.com/sitemap-index.xml
