@@ -39,8 +39,7 @@ test('built pages self-host fonts and keep production host indexable', async () 
 
   for (const html of [home, about, notFound]) {
     assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
-    assert.match(html, /rel="preload" href="\/fonts\/inter-latin-400-normal\.woff2"/);
-    assert.match(html, /rel="preload" href="\/fonts\/inter-latin-700-normal\.woff2"/);
+    assert.doesNotMatch(html, /rel="preload"[^>]+as="font"/);
     assert.match(html, /href="#main-content"/);
     assert.match(html, /id="main-content"/);
     assert.match(html, /favicon-512x512\.png/);

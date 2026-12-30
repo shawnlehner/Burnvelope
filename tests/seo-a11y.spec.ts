@@ -94,4 +94,38 @@ test.describe('seo and accessibility regressions', () => {
 
     expect(googleFonts).toEqual([]);
   });
+
+  for (const viewport of [
+    { name: 'desktop', width: 1280, height: 800 },
+    { name: '390', width: 390, height: 844 },
+  ]) {
+    for (const path of ['/', '/about/']) {
+      test(`skip link keeps the H1 below the sticky header on ${path} at ${viewport.name}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await page.goto(path);
+        const skip = page.getByRole('link', { name: 'Skip to content' });
+        await skip.focus();
+        await expect(skip).toBeFocused();
+        await page.keyboard.press('Enter');
+
+        const positions = await page.evaluate(() => {
+          const header = document.querySelector('header');
+          const heading = document.querySelector('h1');
+          if (!header || !heading) {
+            throw new Error('Missing header or H1');
+          }
+          return {
+            headerBottom: header.getBoundingClientRect().bottom,
+            headingTop: heading.getBoundingClientRect().top,
+            hash: window.location.hash,
+          };
+        });
+
+        expect(positions.hash).toBe('#main-content');
+        expect(positions.headingTop).toBeGreaterThanOrEqual(positions.headerBottom);
+      });
+    }
+  }
 });
