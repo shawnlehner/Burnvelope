@@ -27,6 +27,7 @@ const {
 
 const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
 const pageUrl = canonicalUrl === false ? defaultCanonicalUrl : canonicalUrl;
+const isSecretPage = Astro.url.pathname === '/s' || Astro.url.pathname.startsWith('/s/');
 
 // Convert relative og:image to absolute URL (required for Facebook, LinkedIn, etc.)
 const ogImageUrl = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`;
@@ -126,10 +127,6 @@ const softwareAppSchema = {
     <meta name="twitter:image" content={ogImageUrl} />
     <meta name="twitter:image:alt" content="Burnvelope - Secure One-Time Secret Sharing" />
 
-    <!-- Fonts -->
-    <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
-
     <title>{fullTitle}</title>
 
     <!-- Structured Data -->
@@ -148,14 +145,31 @@ const softwareAppSchema = {
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    {isSecretPage ? (
+      <button type="button" class="skip-link" id="skip-to-content">Skip to content</button>
+    ) : (
+      <a class="skip-link" href="#main-content">Skip to content</a>
+    )}
     <div class="site-wrapper">
       <Header />
-      <main id="main-content">
+      <main id="main-content" tabindex={isSecretPage ? -1 : undefined}>
         <slot />
       </main>
       <Footer />
     </div>
+    {isSecretPage && (
+      <script>
+        const skip = document.getElementById('skip-to-content');
+        skip?.addEventListener('click', () => {
+          const main = document.getElementById('main-content');
+          if (!(main instanceof HTMLElement)) {
+            return;
+          }
+          main.focus();
+          main.scrollIntoView();
+        });
+      </script>
+    )}
   </body>
 </html>
 
@@ -168,5 +182,6 @@ const softwareAppSchema = {
 
   main {
     flex: 1;
+    scroll-margin-top: 65px;
   }
 </style>
