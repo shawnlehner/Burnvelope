@@ -34,6 +34,18 @@ export function isSecretPagePath(pathname) {
   return pathname === '/s' || pathname.startsWith('/s/');
 }
 
+export function isPagesDevHost(hostname) {
+  const host = String(hostname || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\.$/, '');
+  return host === 'pages.dev' || host.endsWith('.pages.dev');
+}
+
+export function robotsTagForHost(hostname) {
+  return isPagesDevHost(hostname) ? 'noindex' : null;
+}
+
 export function isAnalyticsPagePath(pathname) {
   return pathname === '/' || pathname === '/index.html' || pathname === '/about' || pathname === '/about/' || pathname === '/about/index.html';
 }
@@ -94,8 +106,8 @@ export function buildContentSecurityPolicy({ hashes, analytics, cloudflareInsigh
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(' ')}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     `img-src ${imgSrc.join(' ')}`,
     `connect-src ${connectSrc.join(' ')}`,
     "object-src 'none'",

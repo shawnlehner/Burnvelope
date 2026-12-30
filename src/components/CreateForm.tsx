@@ -124,7 +124,7 @@ export default function CreateForm() {
             <circle cx="12" cy="12" r="10" />
           </svg>
         </div>
-        <h3>Secret Link Created!</h3>
+        <h2>Secret Link Created!</h2>
         <p className="success-message">
           Share this link with your recipient. It can only be viewed once.
         </p>
@@ -134,6 +134,7 @@ export default function CreateForm() {
             readOnly
             value={shareUrl}
             className="url-input"
+            aria-label="Secret link"
             onClick={(e) => (e.target as HTMLInputElement).select()}
           />
           <button

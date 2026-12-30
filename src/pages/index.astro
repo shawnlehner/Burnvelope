@@ -400,7 +400,7 @@ export const prerender = true;
     color: var(--color-accent-success);
   }
 
-  :global(.create-form-success h3) {
+  :global(.create-form-success h2) {
     font-size: var(--font-size-xl);
     margin-bottom: var(--space-2);
   }
@@ -444,6 +444,18 @@ export const prerender = true;
     cursor: pointer;
     transition: all var(--transition-fast);
     white-space: nowrap;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"]) .create-form-success .copy-btn),
+    :global(:root:not([data-theme="light"]) .create-form-success .copy-btn.copied) {
+      color: #0a0a0a;
+    }
+  }
+
+  :global(:root[data-theme="dark"] .create-form-success .copy-btn),
+  :global(:root[data-theme="dark"] .create-form-success .copy-btn.copied) {
+    color: #0a0a0a;
   }
 
   :global(.create-form-success .copy-btn:hover) {

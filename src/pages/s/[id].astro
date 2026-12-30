@@ -39,6 +39,7 @@ const breadcrumbSchema = {
 >
   <section class="view-page">
     <div class="container container--narrow">
+      <h1 class="visually-hidden">View Your Encrypted Secret</h1>
       <div class="view-card">
         <ViewSecret client:load secretId={id} />
       </div>
@@ -61,6 +62,7 @@ const breadcrumbSchema = {
   .view-card {
     width: 100%;
     max-width: 480px;
+    min-height: 28rem;
     margin: 0 auto;
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
