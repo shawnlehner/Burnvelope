@@ -47,6 +47,8 @@ test('built pages self-host fonts and keep production host indexable', async () 
 
   assert.match(about, /tabindex="0"/);
   assert.match(about, /aria-label="Example secret link"/);
+  assert.match(home, /<a class="skip-link" href="#main-content"/);
+  assert.doesNotMatch(home, /id="skip-to-content"/);
   assert.match(sitemap, /<lastmod>2026-12-29<\/lastmod>/);
   assert.match(headers, /Cache-Control: public, max-age=31536000, immutable/);
   assert.doesNotMatch(

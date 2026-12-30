@@ -258,6 +258,13 @@ body {
   outline-offset: 2px;
 }
 
+button.skip-link {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: inherit;
+  cursor: pointer;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

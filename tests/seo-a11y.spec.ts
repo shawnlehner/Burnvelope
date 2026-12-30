@@ -128,4 +128,44 @@ test.describe('seo and accessibility regressions', () => {
       });
     }
   }
+
+  test('secret page skip control keeps the decryption hash and still reveals', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.locator('#secret').fill(DUMMY_SECRET);
+    await page.getByRole('button', { name: 'Create Secret Link' }).click();
+
+    const shareInput = page.getByLabel('Secret link');
+    await expect(shareInput).toBeVisible();
+    const shareUrl = await shareInput.inputValue();
+    const localShareUrl = shareUrl.replace(/^https?:\/\/[^/]+/, '');
+    const originalHash = new URL(shareUrl).hash;
+    expect(originalHash.length).toBeGreaterThan(1);
+
+    await page.goto(localShareUrl);
+    await expect(page.locator('a.skip-link')).toHaveCount(0);
+    await expect(page.locator('a[href^="#"]')).toHaveCount(0);
+
+    const skip = page.getByRole('button', { name: 'Skip to content' });
+    await skip.focus();
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page).toHaveURL(new RegExp(`${originalHash.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+    expect(await page.evaluate(() => window.location.hash)).toBe(originalHash);
+    expect(
+      await page.evaluate(() => {
+        const main = document.getElementById('main-content');
+        return Boolean(main && (document.activeElement === main || main.contains(document.activeElement)));
+      })
+    ).toBe(true);
+
+    const reveal = page.getByRole('button', { name: 'Reveal Secret' });
+    await expect(reveal).toBeVisible({ timeout: 10_000 });
+    await expect(reveal).toBeEnabled();
+    await reveal.click();
+    await expect(page.locator('.secret-content')).toHaveText(DUMMY_SECRET);
+    expect(await page.evaluate(() => window.location.hash)).toBe(originalHash);
+  });
 });
